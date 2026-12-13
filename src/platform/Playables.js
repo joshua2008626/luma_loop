@@ -1,7 +1,8 @@
 // Thin wrapper over the documented YouTube Playables web SDK (ytgame). Every call is a safe no-op when the SDK is absent,
 // so the game runs normally in a plain browser. Only methods from the official SDK reference are used:
-// game.firstFrameReady/gameReady/loadData/saveData, system.isAudioEnabled/onAudioEnabledChange/onPause/onResume,
+// game.firstFrameReady/gameReady/loadData/saveData, system.isAudioEnabled/onAudioEnabledChange/onPause/onResume/getLanguage,
 // engagement.sendScore, health.logError, IN_PLAYABLES_ENV.
+const MAX_SAVE_BYTES = 3 * 1024 * 1024;
 const yt = () => { const g = globalThis.ytgame; return g && typeof g === 'object' ? g : null; };
 const guard = (fn, fallback) => { try { return fn(); } catch { return fallback; } };
 const live = () => { const g = yt(); return g && g.IN_PLAYABLES_ENV ? g : null; };
@@ -13,8 +14,9 @@ export const Playables = {
   onAudioEnabledChange(cb) { return guard(() => yt() && yt().system.onAudioEnabledChange(cb)); },
   onPause(cb) { return guard(() => yt() && yt().system.onPause(cb)); },
   onResume(cb) { return guard(() => yt() && yt().system.onResume(cb)); },
+  async getLanguage() { try { const g = live(); if (!g || !g.system || typeof g.system.getLanguage !== 'function') return 'en'; const l = await g.system.getLanguage(); return typeof l === 'string' && l ? l : 'en'; } catch { return 'en'; } },
   async loadData() { try { const g = live(); if (!g) return null; const d = await g.game.loadData(); return typeof d === 'string' && d ? d : null; } catch { return null; } },
-  async saveData(str) { try { const g = live(); if (!g) return false; await g.game.saveData(str); return true; } catch { return false; } },
+  async saveData(str) { try { const g = live(); if (!g || typeof str !== 'string' || new TextEncoder().encode(str).length >= MAX_SAVE_BYTES) return false; await g.game.saveData(str); return true; } catch { return false; } },
   async sendScore(n) { try { const g = live(); if (!g) return false; await g.engagement.sendScore({ value: Math.max(0, Math.round(n)) }); return true; } catch { return false; } },
   logError() { guard(() => live() && live().health.logError()); }
 };

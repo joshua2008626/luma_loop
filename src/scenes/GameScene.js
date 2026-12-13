@@ -11,7 +11,7 @@ export class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
   init(d) { this.levelId = (d && d.levelId) || 1; this.deaths = (d && d.deaths) || 0; }
   create() {
-    this.L = LEVELS.find(l => l.id === this.levelId); this.save = this.registry.get('save'); this.audio = this.registry.get('audio');
+    this.L = LEVELS.find(l => l.id === this.levelId) || LEVELS[0]; this.save = this.registry.get('save'); this.audio = this.registry.get('audio');
     this.dim = 0; this.energy = new EnergySystem(); this.shownE = 100; this.score = 0; this.elapsed = 0; this.got = 0;
     this.paused = false; this.done = false; this.coyote = 0; this.jbuf = 0; this.dead = false;
     this.reduced = this.save.data.settings.reducedMotion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -27,13 +27,13 @@ export class GameScene extends Phaser.Scene {
       r.q = q; r.opts = o; r.col = color; r.bx = r.x; r.by = r.y; r.dx = 0; return r;
     });
     if (this.L.laser) { const l = this.L.laser; this.laser = this.add.rectangle(l.x, l.y + l.h / 2, 6, l.h, 0xff4a6a); }
-    this.player = this.physics.add.image(this.L.start[0] + 11, this.L.start[1] + 11, 'orb').setTint(0xaaeeff);
-    this.player.body.setSize(S, S).setOffset(3, 3); this.player.setCollideWorldBounds(true);
-    this.physics.world.setBoundsCollision(true, true, true, false);
+    this.player = this.physics.add.image(this.L.start[0] + 11, this.L.start[1] + 11, 'orb').setScale(.5).setTint(0xaaeeff);
+    this.player.body.setSize(44, 44).setOffset(6, 6); this.player.setCollideWorldBounds(true);
+    this.physics.world.setBounds(0, 0, 960, 540, true, true, true, false);
     this.riding = null;
     this.plats.forEach(r => this.physics.add.collider(this.player, r, (pl, plat) => { if (!pl.body.touching.down) return; this.riding = plat; if (plat.opts.fall && plat.fs === undefined) plat.fs = 0; }));
     this.frags = this.L.F.map(f => { const i = this.add.image(f[0], f[1], 'frag').setTint(0xd0ffff); this.tweens.add({ targets: i, y: f[1] - 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); return i; });
-    this.portal = this.add.image(this.L.portal[0], this.L.portal[1], 'portal').setTint(0x667788);
+    this.portal = this.add.image(this.L.portal[0], this.L.portal[1], 'portal').setScale(.5).setTint(0x667788);
     if (!this.reduced) this.tweens.add({ targets: this.portal, angle: 4, duration: 1200, yoyo: true, repeat: -1 });
     this.trail = this.add.particles(0, 0, 'dot', { lifespan: 400, speed: 15, scale: { start: 1.2, end: 0 }, alpha: { start: .7, end: 0 }, frequency: this.reduced ? -1 : 40, tint: 0x77ffff, follow: this.player });
     this.burst = this.add.particles(0, 0, 'dot', { lifespan: 600, speed: { min: 40, max: 200 }, scale: { start: 1.5, end: 0 }, emitting: false });
@@ -44,10 +44,10 @@ export class GameScene extends Phaser.Scene {
     this.hudScore = this.add.text(16, 62, '', { ...TXT, fontSize: '14px' });
     this.hudFrag = this.add.text(16, 82, '', { ...TXT, fontSize: '14px' });
     const bt = this.save.data.completed[this.levelId];
-    this.add.text(16, 100, bt ? `Best ${bt.time.toFixed(1)}s` : '', { ...TXT, fontSize: '14px', color: '#aaccee' });
+    this.add.text(16, 100, bt ? `Best ${bt.time.toFixed(1)}s` : '', { ...TXT, fontSize: '14px', color: '#b8d4f0' });
     this.hudDim = this.add.text(480, 12, '', { ...TXT, fontSize: '16px' }).setOrigin(.5, 0);
     this.msg = this.add.text(480, 60, '', { ...TXT, fontSize: '16px', color: '#ffffdd' }).setOrigin(.5, 0);
-    makeButton(this, 920, 30, 50, 40, 'II', () => this.togglePause());
+    makeButton(this, 690, 26, 86, 32, 'Pause', () => this.togglePause());
     this.applyDim(true);
     document.body.classList.add('playing'); this.inp = new InputSystem();
     this.inp.onJump = () => { this.jbuf = .12; }; this.inp.onSwitch = () => this.doSwitch(); this.inp.onPause = () => this.togglePause();
@@ -116,13 +116,15 @@ export class GameScene extends Phaser.Scene {
     if (!this.reduced) { this.burst.emitParticleAt(this.player.x, this.player.y, 24); this.cameras.main.flash(120, this.dim ? 120 : 40, this.dim ? 20 : 120, this.dim ? 160 : 160); }
   }
   die() {
-    if (this.dead) return; this.dead = true; this.save.data.stats.deaths++; this.save.save(); this.audio.sfx('die');
+    if (this.dead) return; this.dead = true; this.inp.reset(); document.body.classList.remove('playing');
+    this.save.data.stats.deaths++; this.save.save(); this.audio.sfx('die');
     if (!this.reduced) this.cameras.main.shake(250, .01);
     this.time.delayedCall(450, () => { const n = this.deaths + 1; if (n % 5 === 0) this.scene.start('GameOver', { levelId: this.levelId, deaths: n }); else this.scene.restart({ levelId: this.levelId, deaths: n }); });
   }
   togglePause() {
     if (this.panel) { this.closePanel(); return; }
-    if (this.done || this.dead) return; this.paused = !this.paused;
+    if (this.done || this.dead) return; this.paused = !this.paused; this.inp.reset();
+    document.body.classList.toggle('playing', !this.paused);
     if (this.paused) { this.physics.pause(); this.pauseUI = this.overlay('Paused', [['Resume', () => this.togglePause()], ['Restart', () => this.scene.restart({ levelId: this.levelId })], ['Settings', () => this.pausePanel()], ['Main Menu', () => this.scene.start('Menu')]]); }
     else { this.physics.resume(); this.pauseUI.destroy(); }
   }
@@ -135,8 +137,10 @@ export class GameScene extends Phaser.Scene {
     return c;
   }
   complete() {
-    this.done = true; this.physics.pause(); const t = this.elapsed;
-    this.score += Math.max(0, Math.round(1000 - t * 10)); const prev = this.save.data.completed[this.levelId], newBest = !prev || t < prev.time; this.save.completeLevel(this.levelId, this.score, t); Playables.sendScore(this.save.totalScore()); this.audio.win();
+    this.done = true; this.inp.reset(); document.body.classList.remove('playing'); this.physics.pause(); const t = this.elapsed;
+    this.score += Math.max(0, Math.round(1000 - t * 10)); const prev = this.save.data.completed[this.levelId], newBest = !prev || t < prev.time; this.save.completeLevel(this.levelId, this.score, t);
+    Promise.resolve(this.registry.get('cloudLoaded')).catch(() => {}).then(() => Playables.sendScore(this.save.totalScore()));
+    this.audio.win();
     const won = evaluate(this.save.data, { type: 'complete', id: this.levelId, time: t, target: targetTime(this.L), deaths: this.deaths }); if (won.length) this.save.save();
     const next = LEVELS.find(l => l.id === this.levelId + 1), btns = [];
     if (next) btns.push(['Next Level', () => this.scene.start('Game', { levelId: next.id })]);
@@ -144,10 +148,11 @@ export class GameScene extends Phaser.Scene {
     this.overlay(next ? 'Level Complete' : 'The Loop Is Broken', btns, `Score ${this.score}  ·  Time ${t.toFixed(1)}s${newBest ? '  ·  New best!' : ''}` + (next ? '' : '\nYou have completed all 30 levels. There are no more levels.\nLUMA is free: every shadow hid a path, every light revealed one.') + (won.length ? '\nAchievement: ' + won.map(a => a.name).join(', ') : ''));
   }
   update(_, delta) {
+    if (this.paused) return;
     const dt = delta / 1000; this.stars.forEach(s => { s.x = ((s.bx - this.player.x * .05 * s.z * 10) % 960 + 960) % 960; });
     this.shownE += (this.energy.value - this.shownE) * Math.min(1, dt * 8); this.bar.width = 2 * Math.max(0, this.shownE);
     this.hudScore.setText('Score ' + this.score); this.hudFrag.setText(`Fragments ${this.got}/${this.L.F.length} (need ${this.L.need})`);
-    if (this.paused || this.done || this.dead) return;
+    if (this.done || this.dead) return;
     this.elapsed += dt; this.stepPlatforms(dt); const b = this.player.body, dir = (this.inp.left ? -1 : 0) + (this.inp.right ? 1 : 0);
     b.setVelocityX(Phaser.Math.Linear(b.velocity.x, dir * 230, Math.min(1, dt * 12)));
     const g = b.blocked.down || b.touching.down; this.coyote = g ? .1 : this.coyote - dt; this.jbuf -= dt;

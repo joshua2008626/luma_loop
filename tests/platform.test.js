@@ -13,17 +13,18 @@ test('Playables wrapper calls only documented SDK methods when present', async (
   const calls = [];
   globalThis.ytgame = { IN_PLAYABLES_ENV: true,
     game: { firstFrameReady: () => calls.push('ffr'), gameReady: () => calls.push('ready'), loadData: async () => '{"a":1}', saveData: async d => calls.push('save:' + d) },
-    system: { isAudioEnabled: () => false, onPause: cb => { calls.push('onPause'); return cb; }, onResume: () => calls.push('onResume'), onAudioEnabledChange: () => calls.push('onAudio') },
+    system: { isAudioEnabled: () => false, onPause: cb => { calls.push('onPause'); return cb; }, onResume: () => calls.push('onResume'), onAudioEnabledChange: () => calls.push('onAudio'), getLanguage: async () => 'es-ES' },
     engagement: { sendScore: async s => calls.push('score:' + s.value) }, health: { logError: () => calls.push('err') } };
   Playables.firstFrameReady(); Playables.gameReady(); Playables.onPause(() => {}); Playables.onResume(() => {}); Playables.onAudioEnabledChange(() => {}); Playables.logError();
-  assert.equal(Playables.active, true); assert.equal(Playables.isAudioEnabled(), false);
+  assert.equal(Playables.active, true); assert.equal(Playables.isAudioEnabled(), false); assert.equal(await Playables.getLanguage(), 'es-ES');
   assert.equal(await Playables.loadData(), '{"a":1}'); await Playables.saveData('S'); await Playables.sendScore(12.6);
+  assert.equal(await Playables.saveData('x'.repeat(3 * 1024 * 1024)), false, 'saves >= 3 MiB rejected');
   assert.deepEqual(calls, ['ffr', 'ready', 'onPause', 'onResume', 'onAudio', 'err', 'save:S', 'score:13']);
   const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
   const cs = new CloudStorage(mem, 10); cs.setItem('k', 'v1'); cs.setItem('k', 'v2'); await cs.flush();
   assert.deepEqual(mem.d, {}, 'localStorage untouched inside Playables'); assert.deepEqual(calls.slice(-1), ['save:v2']);
   globalThis.ytgame = { IN_PLAYABLES_ENV: true, game: { saveData: async () => { throw new Error('x'); }, loadData: async () => { throw new Error('x'); } } };
-  assert.equal(await Playables.saveData('x'), false); assert.equal(await Playables.loadData(), null);
+  assert.equal(await Playables.saveData('x'), false); assert.equal(await Playables.loadData(), null); assert.equal(await Playables.getLanguage(), 'en');
   delete globalThis.ytgame;
 });
 test('cloud merge keeps the best of both saves and never loses progress', () => {

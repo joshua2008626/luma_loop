@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { makeButton } from '../ui/Button.js';
+import { makeButton, onEsc } from '../ui/Button.js';
 import { LEVELS } from '../levels/index.js';
-const T = { fontFamily: 'system-ui,sans-serif', color: '#99bbdd', fontSize: '13px' };
+const T = { fontFamily: 'system-ui,sans-serif', color: '#b8d4f0', fontSize: '13px' };
 export class LevelSelectScene extends Phaser.Scene {
   constructor() { super('LevelSelect'); }
   init(d) { this.world = (d && d.world) || 1; }
@@ -18,5 +18,6 @@ export class LevelSelectScene extends Phaser.Scene {
       if (done) this.add.text(x, y + 68, `${done.time.toFixed(1)}s · ${done.score}`, { ...T, color: '#88ffaa' }).setOrigin(.5);
     }
     makeButton(this, 480, 480, 200, 44, 'Back', () => this.scene.start('WorldSelect'));
+    onEsc(this, () => this.scene.start('WorldSelect'));
   }
 }

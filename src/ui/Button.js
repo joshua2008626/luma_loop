@@ -8,3 +8,9 @@ export function makeButton(scene, x, y, w, h, label, cb, color = 0x2a78b4) {
   c.on('pointerover', () => bg.setFillStyle(color, .6)); c.on('pointerout', () => bg.setFillStyle(color, .35));
   c.text = t; c.bg = bg; return c;
 }
+// Bind Escape without calling preventDefault(), so modals and sub-screens close cleanly as Playables Design requires.
+export function onEsc(scene, cb) {
+  const fn = e => { if (e.code === 'Escape' && !e.repeat) cb(); };
+  window.addEventListener('keydown', fn);
+  scene.events.once('shutdown', () => window.removeEventListener('keydown', fn));
+}

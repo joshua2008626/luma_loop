@@ -29,7 +29,8 @@ npm test           # automated tests (no dependencies needed)
 npm run build      # production build in dist/
 npm run build:playables   # Playables build in dist-playables/
 npm run audit:bundle      # checks dist-playables/ against Playables file rules
-npm run preview    # serve the production build locally
+npm run package:playables # builds, audits, and creates luma-loop-playables.zip
+npm run preview           # serve the production build locally
 ```
 
 ## Controls

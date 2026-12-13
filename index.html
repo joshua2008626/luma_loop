@@ -4,14 +4,15 @@
 <title>LUMA LOOP</title>
 <style>
 html,body{margin:0;height:100%;background:#050818;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-#game{width:100%;height:100%}
-#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:12px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none}
-.g{display:flex;gap:12px;pointer-events:auto}
-.b{width:68px;height:68px;border-radius:50%;border:2px solid #6ff;background:rgba(40,120,180,.35);color:#dff;font:26px system-ui;display:flex;align-items:center;justify-content:center}
+#game{width:100%;height:100%}#game canvas:focus{outline:none}
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:12px calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none;transition:opacity .2s}
+.g{display:flex;gap:clamp(6px,2vw,12px);pointer-events:auto}
+.b{width:clamp(44px,13vw,68px);height:clamp(44px,13vw,68px);border-radius:50%;border:2px solid #6ff;background:rgba(40,120,180,.35);color:#dff;font:clamp(18px,5vw,26px) system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .b.on{background:rgba(100,255,255,.55)}#sw{border-color:#d6f;background:rgba(150,60,200,.35)}
 body.playing.touch #pad{display:flex}
+body.kbd #pad{opacity:.4}body.kbd #pad:hover{opacity:1}
 </style></head><body>
 <div id="game"></div>
-<div id="pad"><div class="g"><div class="b" id="bl">◀</div><div class="b" id="br">▶</div></div><div class="g"><div class="b" id="sw">⇄</div><div class="b" id="bj">▲</div></div></div>
+<div id="pad"><div class="g"><div class="b" id="bl" role="button" aria-label="Move left">◀</div><div class="b" id="br" role="button" aria-label="Move right">▶</div></div><div class="g"><div class="b" id="sw" role="button" aria-label="Switch dimension">⇄</div><div class="b" id="bj" role="button" aria-label="Jump">▲</div></div></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

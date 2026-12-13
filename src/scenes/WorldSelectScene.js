@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { makeButton } from '../ui/Button.js';
+import { makeButton, onEsc } from '../ui/Button.js';
 import { LEVELS } from '../levels/index.js';
 const T = { fontFamily: 'system-ui,sans-serif', color: '#ffffff' };
 export const WORLDS = [['World 1', 'THE AWAKENING'], ['World 2', 'THE FRACTURED REALM'], ['World 3', 'THE FINAL LOOP']];
@@ -16,5 +16,6 @@ export class WorldSelectScene extends Phaser.Scene {
       if (!open) { b.setAlpha(.45); b.text.setText(`${n}: ${title}   (locked)`); }
     });
     makeButton(this, 480, 480, 200, 44, 'Back', () => this.scene.start('Menu'));
+    onEsc(this, () => this.scene.start('Menu'));
   }
 }

@@ -28,7 +28,7 @@ export class AudioSystem {
     this.timer = setInterval(() => this.musicTick(), 650);
   }
   stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
-  setPlatformAudio(on) { this.platformEnabled = on; try { if (this.ctx) on ? this.ctx.resume() : this.ctx.suspend(); } catch { /* ignore */ } }
+  setPlatformAudio(on) { this.platformEnabled = on; try { if (this.ctx) (on && !this.paused) ? this.ctx.resume() : this.ctx.suspend(); } catch { /* ignore */ } }
   // Playables onPause/onResume: stop all audio work (context suspended, music timer cleared, nothing scheduled).
   suspend() { this.paused = true; this.stopTimer(); try { this.ctx && this.ctx.suspend(); } catch { /* ignore */ } }
   resume() { this.paused = false; try { this.platformEnabled && this.ctx && this.ctx.resume(); } catch { /* ignore */ } if (this.wantMusic) this.startMusic(); }

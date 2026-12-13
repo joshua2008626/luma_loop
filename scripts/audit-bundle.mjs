@@ -37,13 +37,16 @@ export function auditBundle(dir, { playables = false } = {}) {
   info.push(`initial bundle (html + directly referenced files): ${(initial / KiB).toFixed(0)} KiB`);
   if (initial >= 30 * MiB) fails.push('initial bundle over 30 MiB'); else if (initial >= 15 * MiB) warns.push('initial bundle over the recommended 15 MiB');
   const hosts = new Map(), risky = { 'eval(': 0, 'new Function(': 0, 'new Worker(': 0, 'WebAssembly': 0, 'importScripts(': 0 };
+  const banned = playables ? { visibilitychange: 0, 'navigator.language': 0, 'document.cookie': 0, sessionStorage: 0 } : {};
   for (const f of files) {
     if (f.rel.endsWith('.css') && /url\(\s*["']?\/(?!\/)/.test(fs.readFileSync(f.file, 'utf8'))) fails.push(`css uses an absolute url(): ${f.rel}`);
     if (!/\.(js|mjs|html)$/.test(f.rel)) continue;
     const text = fs.readFileSync(f.file, 'utf8');
     for (const k of Object.keys(risky)) risky[k] += text.split(k).length - 1;
+    for (const k of Object.keys(banned)) banned[k] += text.split(k).length - 1;
     for (const m of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.set(m[1], (hosts.get(m[1]) || 0) + 1);
   }
+  for (const [k, n] of Object.entries(banned)) if (n) fails.push(`${n}x "${k}" found: forbidden in YouTube Playables`);
   for (const [k, n] of Object.entries(risky)) if (n) warns.push(`${n}x "${k}" found: YouTube may decline games it cannot analyse (eval, web workers, WASM); check that it is dead library code`);
   const foreign = [...hosts.keys()].filter(h => !NAMESPACE_HOSTS.has(h));
   if (foreign.length) warns.push(`URL strings in code (verify none are fetched at runtime; external calls are forbidden): ${foreign.slice(0, 12).join(', ')}${foreign.length > 12 ? ', ...' : ''}`);
